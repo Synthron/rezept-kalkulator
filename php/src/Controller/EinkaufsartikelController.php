@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Core\Auth;
 use App\Core\Csrf;
+use App\Core\Fehlermeldung;
 use App\Core\Request;
 use App\Core\Response;
 use App\Domain\Artikel;
@@ -48,7 +49,7 @@ final class EinkaufsartikelController extends Controller
                         $meldung = 'Artikel gelöscht.';
                     }
                 } catch (\Throwable $e) {
-                    $fehler = $e->getMessage();
+                    $fehler = Fehlermeldung::fuer($e);
                 }
             }
         }
@@ -59,7 +60,17 @@ final class EinkaufsartikelController extends Controller
             $bearbeiten = $repo->finde((int) $editId, $userId);
         }
 
+        // Nach einem Fehler beim Speichern bleiben die Eingaben im Formular stehen.
+        $eingabe = null;
+        if ($fehler !== null && $request->input('aktion') === 'speichern') {
+            $eingabe = [];
+            foreach (['id', 'name', 'kategorie', 'gebinde_menge', 'gebinde_einheit', 'gebinde_preis', 'lieferant', 'notiz'] as $feld) {
+                $eingabe[$feld] = (string) $request->input($feld, '');
+            }
+        }
+
         return $this->render('einkaufsartikel', [
+            'eingabe'    => $eingabe,
             'artikel'    => $repo->alle($userId),
             'bearbeiten' => $bearbeiten,
             'meldung'    => $meldung,

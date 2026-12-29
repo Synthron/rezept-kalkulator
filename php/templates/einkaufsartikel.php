@@ -9,6 +9,17 @@ use App\Domain\Kalkulator;
 $titel = 'Einkaufsartikel';
 $aktiv = 'einkaufsartikel';
 $einheitenListe = Einheiten::EINHEITEN_LISTE;
+// Formularwerte: fehlgeschlagene Eingabe hat Vorrang vor dem zu bearbeitenden Artikel.
+$formular = $eingabe ?? [
+    'id'              => (string) ($bearbeiten?->id ?? ''),
+    'name'            => $bearbeiten?->name ?? '',
+    'kategorie'       => $bearbeiten?->kategorie->value ?? 'zutat',
+    'gebinde_menge'   => $bearbeiten?->gebindeMenge ?? '',
+    'gebinde_einheit' => $bearbeiten?->gebindeEinheit ?? '',
+    'gebinde_preis'   => $bearbeiten?->gebindePreis ?? '',
+    'lieferant'       => $bearbeiten?->lieferant ?? '',
+    'notiz'           => $bearbeiten?->notiz ?? '',
+];
 ob_start();
 ?>
 <h2>Einkaufsartikel</h2>
@@ -19,50 +30,50 @@ ob_start();
 <form class="karte" method="post" action="/einkaufsartikel">
   <?= Csrf::field() ?>
   <input type="hidden" name="aktion" value="speichern">
-  <input type="hidden" name="id" value="<?= View::e($bearbeiten?->id ?? '') ?>">
+  <input type="hidden" name="id" value="<?= View::e($formular['id']) ?>">
   <div class="zeile">
     <div>
       <label>Name</label>
-      <input name="name" value="<?= View::e($bearbeiten?->name ?? '') ?>" required>
+      <input name="name" value="<?= View::e($formular['name']) ?>" required>
     </div>
     <div>
       <label>Kategorie</label>
       <select name="kategorie">
-        <option value="zutat" <?= ($bearbeiten?->kategorie->value ?? 'zutat') === 'zutat' ? 'selected' : '' ?>>Zutat</option>
-        <option value="verpackung" <?= ($bearbeiten?->kategorie->value ?? '') === 'verpackung' ? 'selected' : '' ?>>Verpackung</option>
+        <option value="zutat" <?= $formular['kategorie'] === 'zutat' ? 'selected' : '' ?>>Zutat</option>
+        <option value="verpackung" <?= $formular['kategorie'] === 'verpackung' ? 'selected' : '' ?>>Verpackung</option>
       </select>
     </div>
   </div>
   <div class="zeile">
     <div>
       <label>Gebindegröße</label>
-      <input name="gebinde_menge" value="<?= View::e($bearbeiten?->gebindeMenge ?? '') ?>" required>
+      <input name="gebinde_menge" value="<?= View::e($formular['gebinde_menge']) ?>" required>
     </div>
     <div>
       <label>Einheit</label>
       <select name="gebinde_einheit">
         <?php foreach ($einheitenListe as $e): ?>
-          <option value="<?= View::e($e) ?>" <?= ($bearbeiten?->gebindeEinheit ?? '') === $e ? 'selected' : '' ?>><?= View::e($e) ?></option>
+          <option value="<?= View::e($e) ?>" <?= $formular['gebinde_einheit'] === $e ? 'selected' : '' ?>><?= View::e($e) ?></option>
         <?php endforeach; ?>
       </select>
     </div>
     <div>
       <label>Gebindepreis (€)</label>
-      <input name="gebinde_preis" value="<?= View::e($bearbeiten?->gebindePreis ?? '') ?>" required>
+      <input name="gebinde_preis" value="<?= View::e($formular['gebinde_preis']) ?>" required>
     </div>
   </div>
   <div class="zeile">
     <div>
       <label>Lieferant</label>
-      <input name="lieferant" value="<?= View::e($bearbeiten?->lieferant ?? '') ?>">
+      <input name="lieferant" value="<?= View::e($formular['lieferant']) ?>">
     </div>
     <div>
       <label>Notiz</label>
-      <input name="notiz" value="<?= View::e($bearbeiten?->notiz ?? '') ?>">
+      <input name="notiz" value="<?= View::e($formular['notiz']) ?>">
     </div>
   </div>
   <button class="primar" type="submit">Speichern</button>
-  <?php if ($bearbeiten !== null): ?><a href="/einkaufsartikel">Abbrechen</a><?php endif; ?>
+  <?php if ($formular['id'] !== ''): ?><a href="/einkaufsartikel">Abbrechen</a><?php endif; ?>
 </form>
 
 <table>

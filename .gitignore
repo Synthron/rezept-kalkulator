@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 python/daten/*.db
 php/config/config.php
+php/var/

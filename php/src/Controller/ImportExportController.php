@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\Database;
+use App\Core\Fehlermeldung;
 use App\Core\Request;
 use App\Core\Response;
 use App\Domain\Austausch;
@@ -40,7 +41,7 @@ final class ImportExportController extends Controller
                 $aktion = $request->input('aktion');
                 try {
                     if ($aktion === 'exportieren') {
-                        $ids = array_map('intval', $request->all()['rezept_ids'] ?? []);
+                        $ids = array_map('intval', $request->liste('rezept_ids'));
                         $daten = Austausch::exportiere($ids, $artikel, $rezepte);
                         $json = json_encode($daten, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
                         return new Response((string) $json, 200, [
@@ -66,7 +67,7 @@ final class ImportExportController extends Controller
                         }
                     }
                 } catch (\Throwable $e) {
-                    $fehler = $e->getMessage();
+                    $fehler = Fehlermeldung::fuer($e);
                 }
             }
         }
@@ -85,15 +86,6 @@ final class ImportExportController extends Controller
         $artikelRepo = new ArtikelRepository();
         $rezeptRepo = new RezeptRepository();
 
-        $artikelIds = [];
-        foreach ($artikelRepo->alle($userId) as $a) {
-            $artikelIds[mb_strtolower($a->name)] = $a->id;
-        }
-        $rezeptIds = [];
-        foreach ($rezeptRepo->alle($userId) as $r) {
-            $rezeptIds[mb_strtolower($r->name)] = $r->id;
-        }
-
         $bericht = [
             'artikel_neu'       => [],
             'artikel_vorhanden' => [],
@@ -101,91 +93,88 @@ final class ImportExportController extends Controller
             'rezepte_vorhanden' => [],
         ];
 
+        // Namen werden immer über die Datenbank aufgelöst (gleiche Vergleichsregeln wie der UNIQUE-Index).
         $pdo = Database::pdo();
         $pdo->beginTransaction();
         try {
             foreach ($paket->artikel as $a) {
-                $key = mb_strtolower($a->name);
-                if (isset($artikelIds[$key])) {
+                if ($artikelRepo->findeIdNachName($a->name, $userId) !== null) {
                     $bericht['artikel_vorhanden'][] = $a->name;
                 } else {
-                    $artikelIds[$key] = $artikelRepo->schreibe($a, $userId);
+                    $artikelRepo->schreibe($a, $userId);
                     $bericht['artikel_neu'][] = $a->name;
                 }
             }
 
             $offen = [];
+            $importierte = [];
             foreach ($paket->rezepte as $pr) {
-                $key = mb_strtolower($pr->kopf->name);
-                if (isset($rezeptIds[$key])) {
+                if ($rezeptRepo->findeIdNachName($pr->kopf->name, $userId) !== null) {
                     $bericht['rezepte_vorhanden'][] = $pr->kopf->name;
                 } else {
                     $offen[] = $pr;
+                    $importierte[mb_strtolower($pr->kopf->name)] = true;
                 }
             }
 
-            $importierte = [];
-            foreach ($offen as $pr) {
-                $importierte[mb_strtolower($pr->kopf->name)] = true;
-            }
             foreach ($offen as $pr) {
                 foreach ($pr->positionen as $p) {
-                    if ($p->artikel !== null && !isset($artikelIds[mb_strtolower($p->artikel)])) {
+                    if ($p->artikel !== null && $artikelRepo->findeIdNachName($p->artikel, $userId) === null) {
                         throw new ReferenzFehler("Rezept '{$pr->kopf->name}': Artikel '{$p->artikel}' fehlt in Datei und Datenbank.");
                     }
-                    $name = mb_strtolower($p->zwischenprodukt ?? '');
-                    if ($p->zwischenprodukt !== null && !isset($rezeptIds[$name]) && !isset($importierte[$name])) {
+                    if (
+                        $p->zwischenprodukt !== null
+                        && !isset($importierte[mb_strtolower($p->zwischenprodukt)])
+                        && $rezeptRepo->findeIdNachName($p->zwischenprodukt, $userId) === null
+                    ) {
                         throw new ReferenzFehler("Rezept '{$pr->kopf->name}': Zwischenprodukt '{$p->zwischenprodukt}' fehlt in Datei und Datenbank.");
                     }
                 }
             }
 
+            // Rezepte in Abhängigkeitsreihenfolge anlegen.
             while ($offen !== []) {
-                $bereit = [];
+                $wartend = [];
                 foreach ($offen as $pr) {
-                    $ok = true;
-                    foreach ($pr->positionen as $p) {
-                        if ($p->zwischenprodukt !== null && !isset($rezeptIds[mb_strtolower($p->zwischenprodukt)])) {
-                            $ok = false;
-                            break;
-                        }
+                    // Zwei Namen der Datei können für die Datenbank derselbe sein.
+                    if ($rezeptRepo->findeIdNachName($pr->kopf->name, $userId) !== null) {
+                        $bericht['rezepte_vorhanden'][] = $pr->kopf->name;
+                        continue;
                     }
-                    if ($ok) {
-                        $bereit[] = $pr;
-                    }
-                }
-                if ($bereit === []) {
-                    throw new ZirkelbezugFehler(
-                        'Zirkelbezug zwischen den Rezepten: ' . implode(', ', array_map(fn ($pr) => $pr->kopf->name, $offen))
-                    );
-                }
 
-                foreach ($bereit as $pr) {
                     $positionen = [];
                     foreach ($pr->positionen as $p) {
-                        $positionen[] = new RezeptPosition(
-                            $p->menge,
-                            $p->einheit,
-                            $p->artikel !== null ? $artikelIds[mb_strtolower($p->artikel)] : null,
-                            $p->zwischenprodukt !== null ? $rezeptIds[mb_strtolower($p->zwischenprodukt)] : null,
-                        );
+                        $artikelId = null;
+                        $zwischenproduktId = null;
+                        if ($p->artikel !== null) {
+                            $artikelId = $artikelRepo->findeIdNachName($p->artikel, $userId);
+                        } else {
+                            $zwischenproduktId = $rezeptRepo->findeIdNachName($p->zwischenprodukt, $userId);
+                            if ($zwischenproduktId === null) {
+                                $wartend[] = $pr;
+                                continue 2;
+                            }
+                        }
+                        $positionen[] = new RezeptPosition($p->menge, $p->einheit, $artikelId, $zwischenproduktId);
                     }
-                    $rezept = new Rezept(
+
+                    $rezeptRepo->schreibe($pdo, new Rezept(
                         null,
                         $pr->kopf->name,
                         $pr->kopf->ausbeuteMenge,
                         $pr->kopf->ausbeuteEinheit,
                         $positionen,
                         $pr->kopf->notiz,
-                    );
-                    $rezeptIds[mb_strtolower($pr->kopf->name)] = $rezeptRepo->schreibe($pdo, $rezept, $userId);
+                    ), $userId);
                     $bericht['rezepte_neu'][] = $pr->kopf->name;
                 }
 
-                $offen = array_values(array_filter(
-                    $offen,
-                    fn ($pr) => !isset($rezeptIds[mb_strtolower($pr->kopf->name)]),
-                ));
+                if (count($wartend) === count($offen)) {
+                    throw new ZirkelbezugFehler(
+                        'Zirkelbezug zwischen den Rezepten: ' . implode(', ', array_map(fn ($pr) => $pr->kopf->name, $offen))
+                    );
+                }
+                $offen = $wartend;
             }
 
             $artikelRepo->pruefeKonsistenz($userId);

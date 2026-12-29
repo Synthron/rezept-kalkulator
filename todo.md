@@ -118,7 +118,6 @@ database/
   migrations/
     001_create_users.sql
     002_create_domain_tables.sql
-  import_sqlite.php         local dev script: SQLite -> MariaDB
 tests/
 composer.json               dev-only (PHPUnit autoload)
 phpunit.xml
@@ -308,9 +307,7 @@ Notes:
 
 ### Phase 9 — Data migration (existing SQLite → MariaDB)
 
-- [x] Write `database/import_sqlite.php` to read `daten/kalkulation.db` and insert into MariaDB (assigned to a chosen user).
-- [x] Preserve exact numbers (read TEXT, insert as `DECIMAL` strings).
-- [ ] Verify all recipes/end products recalculate identically after import (requires running the script).
+- Dropped: no SQLite import is needed (script removed).
 
 ### Phase 10 — Deployment (shared hosting, no shell)
 

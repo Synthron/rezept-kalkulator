@@ -23,7 +23,7 @@ ob_start();
     <?php foreach ($endprodukte as $e): ?>
       <tr>
         <td><?= View::e($e->name) ?></td>
-        <td><input name="endprodukt_anzahl[<?= (int) $e->id ?>]" value=""></td>
+        <td><input name="endprodukt_anzahl[<?= (int) $e->id ?>]" value="<?= View::e($anzahlen[$e->id] ?? '') ?>" inputmode="decimal"></td>
       </tr>
     <?php endforeach; ?>
     </tbody>
@@ -36,7 +36,7 @@ ob_start();
     <?php foreach ($rezepte as $r): ?>
       <tr>
         <td><?= View::e($r->name) ?></td>
-        <td><input name="rezept_menge[<?= (int) $r->id ?>]" value=""></td>
+        <td><input name="rezept_menge[<?= (int) $r->id ?>]" value="<?= View::e($mengen[$r->id] ?? '') ?>" inputmode="decimal"></td>
       </tr>
     <?php endforeach; ?>
     </tbody>

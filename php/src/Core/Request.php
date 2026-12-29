@@ -19,25 +19,33 @@ final class Request
 
     public function input(string $schluessel, ?string $standard = null): ?string
     {
-        return $_POST[$schluessel] ?? $standard;
+        $wert = $_POST[$schluessel] ?? null;
+        return is_string($wert) ? $wert : $standard;
     }
 
-    /** @return array<string, mixed> */
-    public function all(): array
+    /**
+     * Formularfeld mit mehreren Werten (name="feld[]"). Alles außer Texten wird verworfen.
+     *
+     * @return array<int|string, string>
+     */
+    public function liste(string $schluessel): array
     {
-        return $_POST;
+        $wert = $_POST[$schluessel] ?? null;
+        return is_array($wert) ? array_filter($wert, 'is_string') : [];
     }
 
     public function query(string $schluessel, ?string $standard = null): ?string
     {
-        return $_GET[$schluessel] ?? $standard;
+        $wert = $_GET[$schluessel] ?? null;
+        return is_string($wert) ? $wert : $standard;
     }
 
     /** @return array<string, mixed>|null */
     public function file(string $schluessel): ?array
     {
         $datei = $_FILES[$schluessel] ?? null;
-        return is_array($datei) && ($datei['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE
+        // Mehrfach-Uploads (name="feld[]") liefern Arrays und werden ignoriert.
+        return is_array($datei) && is_int($datei['error'] ?? null) && $datei['error'] !== UPLOAD_ERR_NO_FILE
             ? $datei
             : null;
     }

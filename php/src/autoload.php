@@ -19,6 +19,8 @@ spl_autoload_register(static function (string $klasse): void {
         'App\\Core\\Auth'      => __DIR__ . '/Core/Auth.php',
         'App\\Core\\Validator' => __DIR__ . '/Core/Validator.php',
         'App\\Core\\Router'    => __DIR__ . '/Core/Router.php',
+        'App\\Core\\Throttle'  => __DIR__ . '/Core/Throttle.php',
+        'App\\Core\\Fehlermeldung' => __DIR__ . '/Core/Fehlermeldung.php',
 
         // Domain
         'App\\Domain\\Gruppe'                 => __DIR__ . '/Domain/Einheiten.php',

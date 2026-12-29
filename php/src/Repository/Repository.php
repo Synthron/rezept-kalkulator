@@ -115,6 +115,18 @@ abstract class Repository
         return $ergebnis;
     }
 
+    /**
+     * Sucht per Datenbankvergleich, damit dieselben Namen als gleich gelten wie beim
+     * UNIQUE-Index (Kollation ignoriert Groß-/Kleinschreibung und Akzente).
+     */
+    protected function sucheIdNachName(string $tabelle, string $name, int $userId): ?int
+    {
+        $stmt = $this->pdo()->prepare("SELECT id FROM $tabelle WHERE user_id = ? AND name = ?");
+        $stmt->execute([$userId, $name]);
+        $id = $stmt->fetchColumn();
+        return $id === false ? null : (int) $id;
+    }
+
     public function pruefeKonsistenz(int $userId): void
     {
         $rezepte = $this->ladeRezepte($userId);

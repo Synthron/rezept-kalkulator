@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Core\Auth;
 use App\Core\Csrf;
+use App\Core\Fehlermeldung;
 use App\Core\Request;
 use App\Core\Response;
 use App\Domain\Artikel;
@@ -59,7 +60,7 @@ final class EndprodukteController extends Controller
                         $meldung = 'Endprodukt gelöscht.';
                     }
                 } catch (\Throwable $e) {
-                    $fehler = $e->getMessage();
+                    $fehler = Fehlermeldung::fuer($e);
                 }
             }
         }
@@ -77,7 +78,19 @@ final class EndprodukteController extends Controller
             $bearbeiten = $endproduktRepo->finde((int) $editId, $userId);
         }
 
+        // Nach einem Fehler beim Speichern bleiben die Eingaben im Formular stehen.
+        $eingabe = null;
+        if ($fehler !== null && $request->input('aktion') === 'speichern') {
+            $eingabe = [];
+            foreach (['id', 'name', 'rezept_id', 'fuellmenge', 'fuellmenge_einheit'] as $feld) {
+                $eingabe[$feld] = (string) $request->input($feld, '');
+            }
+            $eingabe['verpackung_artikel'] = $request->liste('verpackung_artikel');
+            $eingabe['verpackung_anzahl'] = $request->liste('verpackung_anzahl');
+        }
+
         return $this->render('endprodukte', [
+            'eingabe'       => $eingabe,
             'artikel'       => $artikel,
             'rezepte'       => $rezepte,
             'kalkulationen' => $kalkulationen,
@@ -100,8 +113,8 @@ final class EndprodukteController extends Controller
             }
         }
 
-        $artikelIds = $request->all()['verpackung_artikel'] ?? [];
-        $anzahlen = $request->all()['verpackung_anzahl'] ?? [];
+        $artikelIds = $request->liste('verpackung_artikel');
+        $anzahlen = $request->liste('verpackung_anzahl');
 
         $positionen = [];
         $fehler = [];

@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Core\Auth;
 use App\Core\Csrf;
+use App\Core\Fehlermeldung;
 use App\Core\Request;
 use App\Core\Response;
 use App\Domain\Artikel;
@@ -58,7 +59,7 @@ final class RezepteController extends Controller
                         $meldung = 'Rezept gelöscht.';
                     }
                 } catch (\Throwable $e) {
-                    $fehler = $e->getMessage();
+                    $fehler = Fehlermeldung::fuer($e);
                 }
             }
         }
@@ -76,7 +77,23 @@ final class RezepteController extends Controller
             $bearbeiten = $rezeptRepo->finde((int) $editId, $userId);
         }
 
+        // Nach einem Fehler beim Speichern bleiben die Eingaben im Formular stehen.
+        $eingabe = null;
+        if ($fehler !== null && $request->input('aktion') === 'speichern') {
+            $eingabe = [
+                'id'               => (string) $request->input('id', ''),
+                'name'             => (string) $request->input('name', ''),
+                'ausbeute_menge'   => (string) $request->input('ausbeute_menge', ''),
+                'ausbeute_einheit' => (string) $request->input('ausbeute_einheit', ''),
+                'notiz'            => (string) $request->input('notiz', ''),
+                'quelle'           => $request->liste('quelle'),
+                'menge'            => $request->liste('menge'),
+                'einheit'          => $request->liste('einheit'),
+            ];
+        }
+
         return $this->render('rezepte', [
+            'eingabe'       => $eingabe,
             'artikel'       => $artikel,
             'rezepte'       => $rezepte,
             'kalkulationen' => $kalkulationen,
@@ -94,9 +111,9 @@ final class RezepteController extends Controller
     private function positionenAusFormular(Request $request, array $artikel, array $rezepte, ?int $ohneRezeptId): array
     {
         $quellen = $this->quellen($artikel, $rezepte, $ohneRezeptId);
-        $mengen = $request->all()['menge'] ?? [];
-        $einheiten = $request->all()['einheit'] ?? [];
-        $quellenWerte = $request->all()['quelle'] ?? [];
+        $mengen = $request->liste('menge');
+        $einheiten = $request->liste('einheit');
+        $quellenWerte = $request->liste('quelle');
 
         $positionen = [];
         $fehler = [];

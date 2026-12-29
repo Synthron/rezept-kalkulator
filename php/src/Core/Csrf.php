@@ -21,6 +21,9 @@ final class Csrf
 
     public static function verify(?string $token): bool
     {
-        return is_string($token) && hash_equals($_SESSION['_csrf'] ?? '', $token);
+        $erwartet = $_SESSION['_csrf'] ?? null;
+        // Ohne Token in der Session ist jede Anfrage ungültig (hash_equals('', '') wäre true).
+        return is_string($erwartet) && $erwartet !== ''
+            && is_string($token) && hash_equals($erwartet, $token);
     }
 }

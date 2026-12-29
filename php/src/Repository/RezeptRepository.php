@@ -16,6 +16,11 @@ final class RezeptRepository extends Repository
         return $this->ladeRezepte($userId);
     }
 
+    public function findeIdNachName(string $name, int $userId): ?int
+    {
+        return $this->sucheIdNachName('rezept', $name, $userId);
+    }
+
     public function finde(int $id, int $userId): ?Rezept
     {
         foreach ($this->ladeRezepte($userId) as $rezept) {

@@ -9,18 +9,35 @@ $titel = 'Rezepte';
 $aktiv = 'rezepte';
 $einheitenListe = Einheiten::EINHEITEN_LISTE;
 
+// Formularwerte: fehlgeschlagene Eingabe hat Vorrang vor dem zu bearbeitenden Rezept.
+$formular = $eingabe ?? [
+    'id'               => (string) ($bearbeiten?->id ?? ''),
+    'name'             => $bearbeiten?->name ?? '',
+    'ausbeute_menge'   => $bearbeiten?->ausbeuteMenge ?? '',
+    'ausbeute_einheit' => $bearbeiten?->ausbeuteEinheit ?? '',
+    'notiz'            => $bearbeiten?->notiz ?? '',
+];
+
 $quellen = [];
 foreach ($artikel as $a) {
     $quellen[$a->name] = ['artikelId' => $a->id, 'zwischenproduktId' => null, 'einheit' => $a->gebindeEinheit];
 }
 foreach ($rezepte as $r) {
-    if ($bearbeiten === null || $r->id !== $bearbeiten->id) {
+    if ((string) $r->id !== $formular['id']) {
         $quellen[$r->name . ' (Rezept)'] = ['artikelId' => null, 'zwischenproduktId' => $r->id, 'einheit' => $r->ausbeuteEinheit];
     }
 }
 
 $zeilen = [];
-if ($bearbeiten !== null) {
+if ($eingabe !== null) {
+    foreach ($eingabe['quelle'] as $i => $quelle) {
+        $menge = $eingabe['menge'][$i] ?? '';
+        if ($quelle === '' && $menge === '') {
+            continue;
+        }
+        $zeilen[] = ['quelle' => $quelle, 'menge' => $menge, 'einheit' => $eingabe['einheit'][$i] ?? ''];
+    }
+} elseif ($bearbeiten !== null) {
     foreach ($bearbeiten->positionen as $p) {
         $label = '';
         foreach ($quellen as $name => $q) {
@@ -46,27 +63,27 @@ ob_start();
 <form class="karte" method="post" action="/rezepte">
   <?= Csrf::field() ?>
   <input type="hidden" name="aktion" value="speichern">
-  <input type="hidden" name="id" value="<?= View::e($bearbeiten?->id ?? '') ?>">
+  <input type="hidden" name="id" value="<?= View::e($formular['id']) ?>">
   <div class="zeile">
     <div>
       <label>Name</label>
-      <input name="name" value="<?= View::e($bearbeiten?->name ?? '') ?>" required>
+      <input name="name" value="<?= View::e($formular['name']) ?>" required>
     </div>
     <div>
       <label>Ausbeute-Menge</label>
-      <input name="ausbeute_menge" value="<?= View::e($bearbeiten?->ausbeuteMenge ?? '') ?>" required>
+      <input name="ausbeute_menge" value="<?= View::e($formular['ausbeute_menge']) ?>" required>
     </div>
     <div>
       <label>Ausbeute-Einheit</label>
       <select name="ausbeute_einheit">
         <?php foreach ($einheitenListe as $e): ?>
-          <option value="<?= View::e($e) ?>" <?= ($bearbeiten?->ausbeuteEinheit ?? '') === $e ? 'selected' : '' ?>><?= View::e($e) ?></option>
+          <option value="<?= View::e($e) ?>" <?= $formular['ausbeute_einheit'] === $e ? 'selected' : '' ?>><?= View::e($e) ?></option>
         <?php endforeach; ?>
       </select>
     </div>
   </div>
   <label>Notiz</label>
-  <input name="notiz" value="<?= View::e($bearbeiten?->notiz ?? '') ?>">
+  <input name="notiz" value="<?= View::e($formular['notiz']) ?>">
 
   <h3>Zutaten</h3>
   <table>
@@ -78,7 +95,7 @@ ob_start();
           <select name="quelle[]" class="quelle-select">
             <option value=""></option>
             <?php foreach ($quellen as $name => $q): ?>
-              <option value="<?= View::e($name) ?>" data-einheit="<?= View::e($q['einheit']) ?>" <?= $zeile['quelle'] === $name ? 'selected' : '' ?>><?= View::e($name) ?></option>
+              <option value="<?= View::e($name) ?>" data-einheit="<?= View::e($q['einheit']) ?>" <?= (string) $zeile['quelle'] === (string) $name ? 'selected' : '' ?>><?= View::e($name) ?></option>
             <?php endforeach; ?>
           </select>
         </td>
@@ -96,7 +113,7 @@ ob_start();
   </table>
 
   <button class="primar" type="submit">Speichern</button>
-  <?php if ($bearbeiten !== null): ?><a href="/rezepte">Abbrechen</a><?php endif; ?>
+  <?php if ($formular['id'] !== ''): ?><a href="/rezepte">Abbrechen</a><?php endif; ?>
 </form>
 
 <table>

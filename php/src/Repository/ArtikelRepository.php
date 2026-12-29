@@ -15,6 +15,11 @@ final class ArtikelRepository extends Repository
         return $this->ladeArtikel($userId);
     }
 
+    public function findeIdNachName(string $name, int $userId): ?int
+    {
+        return $this->sucheIdNachName('artikel', $name, $userId);
+    }
+
     public function finde(int $id, int $userId): ?Artikel
     {
         foreach ($this->ladeArtikel($userId) as $artikel) {

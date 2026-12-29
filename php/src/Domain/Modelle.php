@@ -37,7 +37,10 @@ final class Artikel
         if ($name === '') {
             throw new \InvalidArgumentException('Name darf nicht leer sein.');
         }
-        $kategorie = $kategorie instanceof Kategorie ? $kategorie : Kategorie::from($kategorie);
+        $kategorie = $kategorie instanceof Kategorie
+            ? $kategorie
+            : (Kategorie::tryFrom($kategorie)
+                ?? throw new \InvalidArgumentException("Unbekannte Kategorie '$kategorie'."));
         Einheiten::gruppe($gebindeEinheit);
         $gebindeMenge = Decimal::requirePositive(Decimal::parse($gebindeMenge), 'Gebindegröße');
         $gebindePreis = Decimal::requirePositive(Decimal::parse($gebindePreis), 'Gebindepreis', true);

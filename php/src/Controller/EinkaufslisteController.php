@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Core\Auth;
 use App\Core\Csrf;
 use App\Core\Decimal;
+use App\Core\Fehlermeldung;
 use App\Core\Request;
 use App\Core\Response;
 use App\Domain\Anzeige;
@@ -35,6 +36,8 @@ final class EinkaufslisteController extends Controller
         $summeEinkauf = '0';
         $summeVerbrauch = '0';
         $fehler = null;
+        $anzahlen = $request->liste('endprodukt_anzahl');
+        $mengen = $request->liste('rezept_menge');
 
         if ($request->method() === 'POST') {
             if (!Csrf::verify($request->input('_csrf'))) {
@@ -42,32 +45,25 @@ final class EinkaufslisteController extends Controller
             } else {
                 try {
                     $endproduktEintraege = [];
-                    foreach (($request->all()['endprodukt_anzahl'] ?? []) as $id => $anzahl) {
-                        $anzahl = trim((string) $anzahl);
-                        if ($anzahl === '' || $anzahl === '0') {
-                            continue;
-                        }
-                        $endprodukt = (new EndproduktRepository())->finde((int) $id, $userId);
-                        if ($endprodukt !== null) {
+                    foreach ($endprodukte as $endprodukt) {
+                        $anzahl = $this->eingabeMenge($anzahlen[$endprodukt->id] ?? '', $endprodukt->name);
+                        if ($anzahl !== null) {
                             $endproduktEintraege[] = [$endprodukt, $anzahl];
                         }
                     }
 
                     $rezeptEintraege = [];
-                    foreach (($request->all()['rezept_menge'] ?? []) as $id => $menge) {
-                        $menge = trim((string) $menge);
-                        if ($menge === '' || $menge === '0') {
-                            continue;
+                    foreach ($rezepte as $r) {
+                        $menge = $this->eingabeMenge($mengen[$r->id] ?? '', $r->name);
+                        if ($menge !== null) {
+                            $rezeptEintraege[] = [$r->id, $menge];
                         }
-                        $rezeptEintraege[] = [(int) $id, $menge];
                     }
 
                     $bedarf = $kalkulator->bedarf($endproduktEintraege, $rezeptEintraege);
-                    $positionen = $kalkulator->einkaufsliste($bedarf);
+                    $liste = $kalkulator->einkaufsliste($bedarf);
 
-                    $summeEinkauf = '0';
-                    $summeVerbrauch = '0';
-                    foreach ($positionen as $p) {
+                    foreach ($liste as $p) {
                         $summeEinkauf = Decimal::add($summeEinkauf, $p->einkaufskosten());
                         $summeVerbrauch = Decimal::add($summeVerbrauch, $p->verbrauchskosten());
                     }
@@ -89,8 +85,11 @@ final class EinkaufslisteController extends Controller
                             'anzahl' => Decimal::roundHalfUp(Decimal::div($mengeBasis, Einheiten::inBasis($rezept->ausbeuteMenge, $rezept->ausbeuteEinheit)), 2),
                         ];
                     }
+                    // Erst übernehmen, wenn alles berechnet werden konnte.
+                    $positionen = $liste;
                 } catch (\Throwable $e) {
-                    $fehler = $e->getMessage();
+                    $fehler = Fehlermeldung::fuer($e);
+                    $chargen = [];
                 }
             }
         }
@@ -103,6 +102,25 @@ final class EinkaufslisteController extends Controller
             'summeEinkauf'   => $summeEinkauf,
             'summeVerbrauch' => $summeVerbrauch,
             'fehler'         => $fehler,
+            'anzahlen'       => $anzahlen,
+            'mengen'         => $mengen,
         ]);
+    }
+
+    /**
+     * Liest eine Mengeneingabe (Komma oder Punkt). Leer oder 0 bedeutet "nicht einplanen".
+     */
+    private function eingabeMenge(string $wert, string $bezeichnung): ?string
+    {
+        if (trim($wert) === '') {
+            return null;
+        }
+        try {
+            $zahl = Decimal::parse($wert);
+        } catch (\InvalidArgumentException $e) {
+            throw new \InvalidArgumentException("$bezeichnung: " . $e->getMessage());
+        }
+        Decimal::requirePositive($zahl, "$bezeichnung: Menge", true);
+        return Decimal::isZero($zahl) ? null : $zahl;
     }
 }

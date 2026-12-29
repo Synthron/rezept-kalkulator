@@ -23,7 +23,6 @@ Web-Version des Herstellkosten-Kalkulators für Shared Hosting (kein Shell-Zugri
 ## Lokale Entwicklung
 
 - PHPUnit (nur lokal): `composer install` und `vendor/bin/phpunit`.
-- SQLite-Daten importieren: `php database/import_sqlite.php <user_id>`.
 
 ## Struktur
 
