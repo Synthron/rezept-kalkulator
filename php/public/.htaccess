@@ -1,0 +1,8 @@
+# Front-Controller: alle Anfragen an index.php, außer vorhandene Dateien/Ordner.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [L]
+
+# Falls die App in einem Unterordner liegt, RewriteBase setzen, z. B.:
+# RewriteBase /unterordner/
