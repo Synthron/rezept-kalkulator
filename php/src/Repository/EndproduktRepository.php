@@ -32,16 +32,16 @@ final class EndproduktRepository extends Repository
         try {
             if ($endprodukt->id === null) {
                 $stmt = $pdo->prepare(
-                    'INSERT INTO endprodukt (user_id, name, rezept_id, fuellmenge_ml) VALUES (?, ?, ?, ?)'
+                    'INSERT INTO endprodukt (user_id, name, rezept_id, fuellmenge, fuellmenge_einheit) VALUES (?, ?, ?, ?, ?)'
                 );
-                $stmt->execute([$userId, $endprodukt->name, $endprodukt->rezeptId, $endprodukt->fuellmengeMl]);
+                $stmt->execute([$userId, $endprodukt->name, $endprodukt->rezeptId, $endprodukt->fuellmenge, $endprodukt->fuellmengeEinheit]);
                 $id = (int) $pdo->lastInsertId();
             } else {
                 $id = $endprodukt->id;
                 $stmt = $pdo->prepare(
-                    'UPDATE endprodukt SET name = ?, rezept_id = ?, fuellmenge_ml = ? WHERE id = ? AND user_id = ?'
+                    'UPDATE endprodukt SET name = ?, rezept_id = ?, fuellmenge = ?, fuellmenge_einheit = ? WHERE id = ? AND user_id = ?'
                 );
-                $stmt->execute([$endprodukt->name, $endprodukt->rezeptId, $endprodukt->fuellmengeMl, $id, $userId]);
+                $stmt->execute([$endprodukt->name, $endprodukt->rezeptId, $endprodukt->fuellmenge, $endprodukt->fuellmengeEinheit, $id, $userId]);
                 if ($stmt->rowCount() === 0) {
                     throw new ReferenzFehler("Endprodukt (ID $id) nicht gefunden.");
                 }
@@ -66,7 +66,8 @@ final class EndproduktRepository extends Repository
             $id,
             $endprodukt->name,
             $endprodukt->rezeptId,
-            $endprodukt->fuellmengeMl,
+            $endprodukt->fuellmenge,
+            $endprodukt->fuellmengeEinheit,
             $endprodukt->verpackung,
         );
     }

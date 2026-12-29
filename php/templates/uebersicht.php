@@ -21,7 +21,7 @@ ob_start();
     <tr>
       <td><?= View::e($k->endprodukt->name) ?></td>
       <td><?= View::e($k->rezept->rezept->name) ?></td>
-      <td><?= View::e(Anzeige::zahl($k->endprodukt->fuellmengeMl) . ' ml') ?></td>
+      <td><?= View::e(Anzeige::zahl($k->endprodukt->fuellmenge) . ' ' . $k->endprodukt->fuellmengeEinheit) ?></td>
       <td><?= View::e(Anzeige::euro($k->inhaltskosten)) ?></td>
       <td><?= View::e(Anzeige::euro($k->verpackungskosten())) ?></td>
       <td><?= View::e(Anzeige::euro($k->herstellkosten())) ?></td>

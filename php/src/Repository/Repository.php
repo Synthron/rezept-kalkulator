@@ -107,7 +107,8 @@ abstract class Repository
                 $id,
                 $z['name'],
                 (int) $z['rezept_id'],
-                $z['fuellmenge_ml'],
+                $z['fuellmenge'],
+                $z['fuellmenge_einheit'],
                 $verpackung[$id] ?? [],
             );
         }

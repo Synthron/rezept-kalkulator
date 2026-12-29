@@ -158,10 +158,10 @@ final class Kalkulator
     {
         $rezept = $this->rezept($endprodukt->rezeptId);
         $ausbeuteEinheit = $rezept->rezept->ausbeuteEinheit;
-        if (Einheiten::gruppe($ausbeuteEinheit) !== Gruppe::VOLUMEN) {
+        if (Einheiten::gruppe($endprodukt->fuellmengeEinheit) !== Einheiten::gruppe($ausbeuteEinheit)) {
             throw new EinheitenFehler(
-                "Endprodukt '{$endprodukt->name}': Rezept '{$rezept->rezept->name}' hat eine Ausbeute in " .
-                "'$ausbeuteEinheit', abgefüllt werden kann nur ein Rezept mit Ausbeute in Volumen."
+                "Endprodukt '{$endprodukt->name}': Füllmenge in '{$endprodukt->fuellmengeEinheit}' " .
+                "passt nicht zur Ausbeute des Rezepts '{$rezept->rezept->name}' in '$ausbeuteEinheit'."
             );
         }
 
@@ -188,7 +188,10 @@ final class Kalkulator
         return new EndproduktKalkulation(
             $endprodukt,
             $rezept,
-            Decimal::mul($endprodukt->fuellmengeMl, $rezept->preisProBasiseinheit),
+            Decimal::mul(
+                Einheiten::inBasis($endprodukt->fuellmenge, $endprodukt->fuellmengeEinheit),
+                $rezept->preisProBasiseinheit
+            ),
             $verpackung,
         );
     }
@@ -202,7 +205,11 @@ final class Kalkulator
         $bedarf = new Bedarf();
         foreach ($endprodukte as [$endprodukt, $anzahl]) {
             $this->endprodukt($endprodukt);
-            $this->rezeptBedarf($endprodukt->rezeptId, Decimal::mul($anzahl, $endprodukt->fuellmengeMl), $bedarf);
+            $this->rezeptBedarf(
+                $endprodukt->rezeptId,
+                Decimal::mul($anzahl, Einheiten::inBasis($endprodukt->fuellmenge, $endprodukt->fuellmengeEinheit)),
+                $bedarf
+            );
             foreach ($endprodukt->verpackung as $position) {
                 $this->addiere($bedarf->artikel, $position->artikelId, Decimal::mul($anzahl, $position->anzahl));
             }

@@ -41,11 +41,12 @@ CREATE TABLE IF NOT EXISTS rezept_position (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS endprodukt (
-    id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    user_id       INT UNSIGNED NOT NULL,
-    name          VARCHAR(255) NOT NULL,
-    rezept_id     INT UNSIGNED NOT NULL,
-    fuellmenge_ml DECIMAL(20,6) NOT NULL,
+    id                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id            INT UNSIGNED NOT NULL,
+    name               VARCHAR(255) NOT NULL,
+    rezept_id          INT UNSIGNED NOT NULL,
+    fuellmenge         DECIMAL(20,6) NOT NULL,
+    fuellmenge_einheit VARCHAR(10) NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_endprodukt_user_name (user_id, name),
     CONSTRAINT fk_ep_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,

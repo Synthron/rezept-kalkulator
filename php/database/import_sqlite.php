@@ -74,9 +74,9 @@ try {
     }
 
     $endproduktIds = [];
-    $stmt = $pdo->prepare('INSERT INTO endprodukt (user_id, name, rezept_id, fuellmenge_ml) VALUES (?, ?, ?, ?)');
+    $stmt = $pdo->prepare('INSERT INTO endprodukt (user_id, name, rezept_id, fuellmenge, fuellmenge_einheit) VALUES (?, ?, ?, ?, ?)');
     foreach ($sqlite->query('SELECT * FROM endprodukt ORDER BY id') as $z) {
-        $stmt->execute([$userId, $z['name'], $rezeptIds[(int) $z['rezept_id']], $z['fuellmenge_ml']]);
+        $stmt->execute([$userId, $z['name'], $rezeptIds[(int) $z['rezept_id']], $z['fuellmenge_ml'], 'ml']);
         $endproduktIds[(int) $z['id']] = (int) $pdo->lastInsertId();
     }
 

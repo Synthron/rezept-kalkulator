@@ -9,6 +9,7 @@ use App\Domain\Kategorie;
 
 $titel = 'Endprodukte';
 $aktiv = 'endprodukte';
+$einheitenListe = Einheiten::EINHEITEN_LISTE;
 
 $verpackungsOptionen = [];
 foreach ($artikel as $a) {
@@ -45,16 +46,24 @@ ob_start();
     </div>
     <div>
       <label>Rezept</label>
-      <select name="rezept_id" required>
+      <select name="rezept_id" class="rezept-select" required>
         <option value=""></option>
         <?php foreach ($rezepte as $r): ?>
-          <option value="<?= (int) $r->id ?>" <?= ($bearbeiten?->rezeptId ?? 0) === $r->id ? 'selected' : '' ?>><?= View::e($r->name) ?></option>
+          <option value="<?= (int) $r->id ?>" data-einheit="<?= View::e($r->ausbeuteEinheit) ?>" <?= ($bearbeiten?->rezeptId ?? 0) === $r->id ? 'selected' : '' ?>><?= View::e($r->name) ?></option>
         <?php endforeach; ?>
       </select>
     </div>
     <div>
-      <label>Füllmenge (ml)</label>
-      <input name="fuellmenge_ml" value="<?= View::e($bearbeiten?->fuellmengeMl ?? '') ?>" required>
+      <label>Füllmenge</label>
+      <input name="fuellmenge" value="<?= View::e($bearbeiten?->fuellmenge ?? '') ?>" required>
+    </div>
+    <div>
+      <label>Einheit</label>
+      <select name="fuellmenge_einheit" class="fuellmenge-einheit-select">
+        <?php foreach ($einheitenListe as $e): ?>
+          <option value="<?= View::e($e) ?>" <?= ($bearbeiten?->fuellmengeEinheit ?? '') === $e ? 'selected' : '' ?>><?= View::e($e) ?></option>
+        <?php endforeach; ?>
+      </select>
     </div>
   </div>
 
@@ -91,7 +100,7 @@ ob_start();
     <tr>
       <td><?= View::e($k->endprodukt->name) ?></td>
       <td><?= View::e($k->rezept->rezept->name) ?></td>
-      <td><?= View::e(Anzeige::zahl($k->endprodukt->fuellmengeMl) . ' ml') ?></td>
+      <td><?= View::e(Anzeige::zahl($k->endprodukt->fuellmenge) . ' ' . $k->endprodukt->fuellmengeEinheit) ?></td>
       <td><?= View::e(Anzeige::euro($k->inhaltskosten)) ?></td>
       <td><?= View::e(Anzeige::euro($k->verpackungskosten())) ?></td>
       <td><?= View::e(Anzeige::euro($k->herstellkosten())) ?></td>
@@ -108,6 +117,20 @@ ob_start();
   <?php endforeach; ?>
   </tbody>
 </table>
+
+<script>
+var rezeptSelect = document.querySelector('select.rezept-select');
+var einheitSelect = document.querySelector('select.fuellmenge-einheit-select');
+if (rezeptSelect && einheitSelect) {
+  rezeptSelect.addEventListener('change', function () {
+    var option = rezeptSelect.options[rezeptSelect.selectedIndex];
+    var einheit = option ? option.getAttribute('data-einheit') : null;
+    if (einheit) {
+      einheitSelect.value = einheit;
+    }
+  });
+}
+</script>
 <?php
 $inhalt = ob_get_clean();
 require __DIR__ . '/layout.php';

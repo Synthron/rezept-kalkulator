@@ -48,7 +48,8 @@ final class EndprodukteController extends Controller
                             $this->idAusEingabe($request->input('id')),
                             (string) $request->input('name', ''),
                             (int) ($request->input('rezept_id') ?? 0),
-                            (string) $request->input('fuellmenge_ml', ''),
+                            (string) $request->input('fuellmenge', ''),
+                            (string) $request->input('fuellmenge_einheit', ''),
                             $verpackung,
                         );
                         $endproduktRepo->speichere($endprodukt, $userId);

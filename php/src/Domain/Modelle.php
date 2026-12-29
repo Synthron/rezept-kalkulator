@@ -127,7 +127,8 @@ final class Endprodukt
     public readonly ?int $id;
     public readonly string $name;
     public readonly int $rezeptId;
-    public readonly string $fuellmengeMl;
+    public readonly string $fuellmenge;
+    public readonly string $fuellmengeEinheit;
     /** @var list<VerpackungsPosition> */
     public readonly array $verpackung;
 
@@ -136,17 +137,20 @@ final class Endprodukt
         ?int $id,
         string $name,
         int $rezeptId,
-        string $fuellmengeMl,
+        string $fuellmenge,
+        string $fuellmengeEinheit,
         array $verpackung = [],
     ) {
         $name = trim($name);
         if ($name === '') {
             throw new \InvalidArgumentException('Name darf nicht leer sein.');
         }
+        Einheiten::gruppe($fuellmengeEinheit);
         $this->id = $id;
         $this->name = $name;
         $this->rezeptId = $rezeptId;
-        $this->fuellmengeMl = Decimal::requirePositive(Decimal::parse($fuellmengeMl), 'Füllmenge');
+        $this->fuellmenge = Decimal::requirePositive(Decimal::parse($fuellmenge), 'Füllmenge');
+        $this->fuellmengeEinheit = $fuellmengeEinheit;
         $this->verpackung = array_values($verpackung);
     }
 }
