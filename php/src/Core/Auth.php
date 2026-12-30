@@ -16,19 +16,26 @@ final class Auth
         return isset($_SESSION['user']['id']) ? (int) $_SESSION['user']['id'] : null;
     }
 
-    /** @return array{id: int, email: string}|null */
+    public static function isAdmin(): bool
+    {
+        return !empty($_SESSION['user']['is_admin']);
+    }
+
+    /** @return array{id: int, email: string, username: string, is_admin: bool}|null */
     public static function user(): ?array
     {
         return $_SESSION['user'] ?? null;
     }
 
-    /** @param array{id: int, email: string} $user */
+    /** @param array{id: int, email: string, username: string, is_admin: bool} $user */
     public static function login(array $user): void
     {
         Session::regenerate();
         $_SESSION['user'] = [
-            'id'    => (int) $user['id'],
-            'email' => $user['email'],
+            'id'       => (int) $user['id'],
+            'email'    => $user['email'],
+            'username' => $user['username'],
+            'is_admin' => (bool) $user['is_admin'],
         ];
     }
 

@@ -12,7 +12,8 @@ return [
         'charset'  => 'utf8mb4',
     ],
     'app' => [
-        'key'   => 'CHANGE_ME_random_32_chars',
-        'debug' => false,
+        'key'         => 'CHANGE_ME_random_32_chars',
+        'debug'       => false,
+        'admin_email' => 'qso@dm7wb.de',
     ],
 ];

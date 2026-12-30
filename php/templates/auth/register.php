@@ -25,6 +25,8 @@ button { margin-top: 1rem; padding: .5rem .9rem; background: #1f6feb; color: #ff
   <?php if (!empty($fehler)): ?><div class="fehler"><?= View::e($fehler) ?></div><?php endif; ?>
   <form method="post" action="/register">
     <?= Csrf::field() ?>
+    <label>Benutzername (3–30 Zeichen, Buchstaben, Zahlen, _ und -)</label>
+    <input type="text" name="username" value="<?= View::e($username ?? '') ?>" required>
     <label>E-Mail</label>
     <input type="email" name="email" value="<?= View::e($email ?? '') ?>" required>
     <label>Passwort (mindestens 8 Zeichen)</label>

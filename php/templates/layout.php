@@ -54,6 +54,9 @@ button.gefahr { color: #b3261e; }
       foreach ($punkte as $schluessel => [$url, $label]): ?>
         <a href="<?= View::e($url) ?>" class="<?= ($aktiv ?? '') === $schluessel ? 'aktiv' : '' ?>"><?= View::e($label) ?></a>
       <?php endforeach; ?>
+      <?php if (Auth::isAdmin()): ?>
+        <a href="/admin" class="<?= ($aktiv ?? '') === 'admin' ? 'aktiv' : '' ?>">Registrierungen</a>
+      <?php endif; ?>
       <form method="post" action="/logout">
         <?= Csrf::field() ?>
         <button type="submit">Abmelden</button>

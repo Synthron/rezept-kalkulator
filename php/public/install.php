@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $sqlDateien = [
             __DIR__ . '/../database/migrations/001_create_users.sql',
             __DIR__ . '/../database/migrations/002_create_domain_tables.sql',
+            __DIR__ . '/../database/migrations/003_add_username_status.sql',
         ];
         foreach ($sqlDateien as $datei) {
             $inhalt = (string) file_get_contents($datei);
@@ -23,11 +24,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+        $username = trim((string) ($_POST['username'] ?? ''));
         $email = trim((string) ($_POST['email'] ?? ''));
         $passwort = (string) ($_POST['password'] ?? '');
-        if ($email !== '' && $passwort !== '') {
-            $stmt = $pdo->prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)');
-            $stmt->execute([$email, password_hash($passwort, PASSWORD_DEFAULT)]);
+        if ($username !== '' && $email !== '' && $passwort !== '') {
+            $stmt = $pdo->prepare(
+                'INSERT INTO users (username, email, password_hash, status, is_admin) VALUES (?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([$username, $email, password_hash($passwort, PASSWORD_DEFAULT), 'active', 1]);
         }
 
         $meldung = 'Datenbank eingerichtet. Bitte install.php jetzt vom Server löschen.';
@@ -57,9 +61,11 @@ button { margin-top: 1rem; padding: .5rem .9rem; background: #1f6feb; color: #ff
   <h1>Installation</h1>
   <?php if ($meldung !== null): ?><div class="meldung"><?= htmlspecialchars($meldung, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
   <?php if ($fehler !== null): ?><div class="fehler"><?= htmlspecialchars($fehler, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
-  <p>Legt die Tabellen an und erstellt optional den ersten Benutzer.</p>
+  <p>Legt die Tabellen an und erstellt optional den ersten Benutzer (Admin).</p>
   <form method="post">
-    <label>E-Mail (erster Benutzer, optional)</label>
+    <label>Benutzername (erster Benutzer/Admin, optional)</label>
+    <input type="text" name="username">
+    <label>E-Mail (erster Benutzer/Admin, optional)</label>
     <input type="email" name="email">
     <label>Passwort (optional)</label>
     <input type="password" name="password">

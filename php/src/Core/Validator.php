@@ -15,4 +15,10 @@ final class Validator
     {
         return strlen($wert) >= 8;
     }
+
+    public static function username(string $wert): bool
+    {
+        // Alphanumerisch plus Unterstrich und Bindestrich, 3–30 Zeichen.
+        return preg_match('/^[A-Za-z0-9_-]{3,30}$/', $wert) === 1;
+    }
 }

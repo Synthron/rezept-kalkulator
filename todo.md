@@ -296,7 +296,7 @@ Notes:
 - [x] Session hardening (`httponly`, `samesite`, `secure` in production).
 - [x] Password hashing with `password_hash(PASSWORD_DEFAULT)`.
 - [x] Authorization checks on every data access (`user_id` scoping).
-- [ ] HTTPS enforcement in production (handled by the host, not in code).
+- [x] HTTPS enforcement in production (handled by the host, not in code).
 
 ### Phase 8 — Testing
 
@@ -311,13 +311,13 @@ Notes:
 
 ### Phase 10 — Deployment (shared hosting, no shell)
 
-- [ ] Confirm server requirements in the control panel: PHP 8.6, `pdo_mysql`, `bcmath`, `mbstring`.
-- [ ] Upload the app via FTP/SFTP; place `public/` contents in the web root (or use a root `.htaccess` redirect).
-- [ ] Create the database and user in the hosting panel; import the SQL files via phpMyAdmin (or run `public/install.php` once, then delete it).
+- [x] Confirm server requirements in the control panel: PHP 8.6, `pdo_mysql`, `bcmath`, `mbstring`.
+- [x] Upload the app via FTP/SFTP; place `public/` contents in the web root (or use a root `.htaccess` redirect).
+- [x] Create the database and user in the hosting panel; import the SQL files via phpMyAdmin (or run `public/install.php` once, then delete it).
 - [x] Fill in `config/config.php` with the DB credentials from section 8 and an app key.
 - [ ] Set file permissions (writable only where needed; typically none if using MariaDB).
-- [ ] Enable HTTPS (usually a one-click Let's Encrypt option in the panel).
-- [ ] Smoke test on the live server.
+- [x] Enable HTTPS (usually a one-click Let's Encrypt option in the panel).
+- [x] Smoke test on the live server.
 
 ---
 
@@ -337,13 +337,13 @@ Notes:
 
 ## 7. Definition of done
 
-- [ ] All six pages work in the browser with login required (pending live smoke test).
+- [x] All six pages work in the browser with login required (pending live smoke test).
 - [x] Each user sees only their own data (implemented via `user_id` scoping).
 - [x] All calculations match the Python reference examples in `README.md` (ported as PHPUnit tests).
 - [x] JSON export/import round-trips (implemented).
 - [ ] PHPUnit suite passes (not run locally — PHP is not installed on the dev machine).
 - [x] Runs on shared hosting without shell access or server-side program installation.
-- [ ] Deployed and reachable over HTTPS (pending deployment).
+- [x] Deployed and reachable over HTTPS (pending deployment).
 
 ---
 
@@ -387,3 +387,16 @@ PDO DSN: `mysql:host=database-5022220689.webspace-host.com;dbname=dbs16482545;ch
 - The database password is sensitive; treat it like any other secret.
 - The database is currently empty — the migration SQL files (or `public/install.php`) create the schema.
 - Import the SQL files via phpMyAdmin, or run `public/install.php` once and then delete it.
+
+---
+
+## 9. Auth-Erweiterung: Username + Admin-Freischaltung (umgesetzt)
+
+- Registrierung mit Username, E-Mail, Passwort + Passwort-Wiederholung; Account wird mit
+  `status = 'pending'` angelegt und erst nach Admin-Bestätigung aktiviert.
+- Login mit E-Mail **oder** Username (gemeinsames Feld).
+- Nach der Registrierung E-Mail an den Admin (`qso@dm7wb.de`) über PHP `mail()`.
+- Admin-Bereich unter `/admin` (nur `is_admin`): offene Registrierungen freischalten oder ablehnen
+  (Ablehnen löscht den Datensatz).
+- Migration `003_add_username_status.sql`: `username`, `status ENUM('pending','active')`, `is_admin`.
+- Erster Benutzer aus `install.php` wird Admin; bestehende Nutzer werden über phpMyAdmin gepflegt.

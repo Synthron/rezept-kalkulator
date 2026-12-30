@@ -25,12 +25,13 @@ button { margin-top: 1rem; padding: .5rem .9rem; background: #1f6feb; color: #ff
   <?php if (!empty($fehler)): ?><div class="fehler"><?= View::e($fehler) ?></div><?php endif; ?>
   <form method="post" action="/login">
     <?= Csrf::field() ?>
-    <label>E-Mail</label>
-    <input type="email" name="email" value="<?= View::e($email ?? '') ?>" required>
+    <label>E-Mail oder Benutzername</label>
+    <input type="text" name="login" value="<?= View::e($login ?? '') ?>" required>
     <label>Passwort</label>
     <input type="password" name="password" required>
     <button type="submit">Anmelden</button>
   </form>
+  <p><a href="/register">Noch nicht registriert? Registrieren</a></p>
 </main>
 </body>
 </html>
